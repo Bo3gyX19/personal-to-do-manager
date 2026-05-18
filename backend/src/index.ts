@@ -41,7 +41,7 @@ setupOAuth();
 
 app.use('/auth', authRoutes);
 app.use('/api/lists', listRoutes);
-app.use('/api/tasks', taskRoutes);
+app.use('/api/lists', taskRoutes);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });

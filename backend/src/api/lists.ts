@@ -10,9 +10,8 @@ const listSchema = Joi.object({
   name: Joi.string().min(1).max(255).required(),
 });
 
-async function verifyListOwnership(listId: string, userId: string): Promise<boolean> {
-  const list = await db<List>('lists').where({ id: listId, user_id: userId }).first();
-  return !!list;
+async function verifyListOwnership(listId: string, userId: string): Promise<List | null> {
+  return db<List>('lists').where({ id: listId, user_id: userId }).first();
 }
 
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
@@ -22,22 +21,26 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: error.details[0].message });
     }
 
-    const list = await db<List>('lists').insert({
+    const [list] = await db<List>('lists').insert({
       user_id: req.userId,
       name: value.name,
     });
 
-    res.status(201).json(list[0]);
+    res.status(201).json(list);
   } catch (err) {
+    console.error('Create list error:', err);
     res.status(500).json({ error: 'Failed to create list' });
   }
 });
 
 router.get('/', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const lists = await db<List>('lists').where({ user_id: req.userId }).orderBy('created_at', 'desc');
+    const lists = await db<List>('lists')
+      .where({ user_id: req.userId })
+      .orderBy('created_at', 'desc');
     res.json(lists);
   } catch (err) {
+    console.error('Fetch lists error:', err);
     res.status(500).json({ error: 'Failed to fetch lists' });
   }
 });
@@ -50,8 +53,8 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: error.details[0].message });
     }
 
-    const isOwner = await verifyListOwnership(id, req.userId!);
-    if (!isOwner) {
+    const list = await verifyListOwnership(id, req.userId!);
+    if (!list) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -59,6 +62,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
     const updated = await db<List>('lists').where({ id }).first();
     res.json(updated);
   } catch (err) {
+    console.error('Update list error:', err);
     res.status(500).json({ error: 'Failed to update list' });
   }
 });
@@ -67,14 +71,15 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const isOwner = await verifyListOwnership(id, req.userId!);
-    if (!isOwner) {
+    const list = await verifyListOwnership(id, req.userId!);
+    if (!list) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
     await db<List>('lists').where({ id }).del();
     res.json({ success: true });
   } catch (err) {
+    console.error('Delete list error:', err);
     res.status(500).json({ error: 'Failed to delete list' });
   }
 });

@@ -4,28 +4,27 @@ import { authMiddleware } from '../auth/middleware';
 import { Task, List } from '../types';
 import Joi from 'joi';
 
-const router = Router();
+const router = Router({ mergeParams: true });
 
 const taskSchema = Joi.object({
   title: Joi.string().min(1).max(255).required(),
   description: Joi.string().max(2000).optional(),
   status: Joi.string().valid('To Do', 'In Progress', 'Done').default('To Do'),
-  due_date: Joi.date().optional(),
+  due_date: Joi.date().optional().allow(null),
   priority: Joi.string().valid('Low', 'Medium', 'High').default('Medium'),
 });
 
-async function verifyTaskAccess(taskId: string, userId: string): Promise<boolean> {
-  const task = await db('tasks')
+async function verifyTaskAccess(taskId: string, userId: string): Promise<Task | null> {
+  return db('tasks')
     .join('lists', 'tasks.list_id', '=', 'lists.id')
+    .select('tasks.*')
     .where('tasks.id', taskId)
     .where('lists.user_id', userId)
-    .first();
-  return !!task;
+    .first<Task>();
 }
 
-async function verifyListOwnership(listId: string, userId: string): Promise<boolean> {
-  const list = await db<List>('lists').where({ id: listId, user_id: userId }).first();
-  return !!list;
+async function verifyListOwnership(listId: string, userId: string): Promise<List | null> {
+  return db<List>('lists').where({ id: listId, user_id: userId }).first();
 }
 
 router.post('/:listId/tasks', authMiddleware, async (req: Request, res: Response) => {
@@ -36,18 +35,19 @@ router.post('/:listId/tasks', authMiddleware, async (req: Request, res: Response
       return res.status(400).json({ error: error.details[0].message });
     }
 
-    const isOwner = await verifyListOwnership(listId, req.userId!);
-    if (!isOwner) {
+    const list = await verifyListOwnership(listId, req.userId!);
+    if (!list) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
-    const task = await db<Task>('tasks').insert({
+    const [task] = await db<Task>('tasks').insert({
       list_id: listId,
       ...value,
     });
 
-    res.status(201).json(task[0]);
+    res.status(201).json(task);
   } catch (err) {
+    console.error('Create task error:', err);
     res.status(500).json({ error: 'Failed to create task' });
   }
 });
@@ -57,8 +57,8 @@ router.get('/:listId/tasks', authMiddleware, async (req: Request, res: Response)
     const { listId } = req.params;
     const { status, priority, dueDateCategory, q } = req.query;
 
-    const isOwner = await verifyListOwnership(listId, req.userId!);
-    if (!isOwner) {
+    const list = await verifyListOwnership(listId, req.userId!);
+    if (!list) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -77,11 +77,11 @@ router.get('/:listId/tasks', authMiddleware, async (req: Request, res: Response)
       const sevenDaysLater = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
       if (dueDateCategory === 'overdue') {
-        query = query.where('due_date', '<', today).where('status', '!=', 'Done');
+        query = query.where('due_date', '<', today).whereNot({ status: 'Done' });
       } else if (dueDateCategory === 'today') {
-        query = query.where('due_date', '=', today).where('status', '!=', 'Done');
+        query = query.where('due_date', '=', today).whereNot({ status: 'Done' });
       } else if (dueDateCategory === 'next-7-days') {
-        query = query.whereBetween('due_date', [today, sevenDaysLater]).where('status', '!=', 'Done');
+        query = query.whereBetween('due_date', [today, sevenDaysLater]).whereNot({ status: 'Done' });
       }
     }
 
@@ -91,14 +91,15 @@ router.get('/:listId/tasks', authMiddleware, async (req: Request, res: Response)
       });
     }
 
-    const tasks = await query.orderBy('created_at', 'desc');
+    const tasks = await query.orderBy('due_date', 'asc').orderBy('created_at', 'desc');
     res.json(tasks);
   } catch (err) {
+    console.error('Fetch tasks error:', err);
     res.status(500).json({ error: 'Failed to fetch tasks' });
   }
 });
 
-router.patch('/tasks/:id', authMiddleware, async (req: Request, res: Response) => {
+router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { error, value } = taskSchema.validate(req.body, { stripUnknown: true });
@@ -106,8 +107,8 @@ router.patch('/tasks/:id', authMiddleware, async (req: Request, res: Response) =
       return res.status(400).json({ error: error.details[0].message });
     }
 
-    const canAccess = await verifyTaskAccess(id, req.userId!);
-    if (!canAccess) {
+    const task = await verifyTaskAccess(id, req.userId!);
+    if (!task) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -115,22 +116,24 @@ router.patch('/tasks/:id', authMiddleware, async (req: Request, res: Response) =
     const updated = await db<Task>('tasks').where({ id }).first();
     res.json(updated);
   } catch (err) {
+    console.error('Update task error:', err);
     res.status(500).json({ error: 'Failed to update task' });
   }
 });
 
-router.delete('/tasks/:id', authMiddleware, async (req: Request, res: Response) => {
+router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const canAccess = await verifyTaskAccess(id, req.userId!);
-    if (!canAccess) {
+    const task = await verifyTaskAccess(id, req.userId!);
+    if (!task) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
     await db<Task>('tasks').where({ id }).del();
     res.json({ success: true });
   } catch (err) {
+    console.error('Delete task error:', err);
     res.status(500).json({ error: 'Failed to delete task' });
   }
 });
