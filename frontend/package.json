@@ -1,0 +1,38 @@
+{
+  "name": "personal-todo-frontend",
+  "version": "1.0.0",
+  "description": "Personal To-Do Manager Frontend",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:ui": "vitest --ui"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "zustand": "^4.3.8",
+    "@tanstack/react-query": "^4.29.5",
+    "react-hook-form": "^7.45.0",
+    "zod": "^3.21.4",
+    "@hookform/resolvers": "^3.1.0",
+    "axios": "^1.4.0",
+    "date-fns": "^2.30.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.7",
+    "@types/react-dom": "^18.2.4",
+    "@types/node": "^19.11.0",
+    "typescript": "^5.0.2",
+    "vite": "^4.3.9",
+    "@vitejs/plugin-react": "^4.0.0",
+    "tailwindcss": "^3.3.2",
+    "postcss": "^8.4.24",
+    "autoprefixer": "^10.4.14",
+    "vitest": "^0.33.0",
+    "@testing-library/react": "^14.0.0",
+    "@testing-library/jest-dom": "^5.16.5"
+  }
+}
