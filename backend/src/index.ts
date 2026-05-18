@@ -61,12 +61,14 @@ async function start() {
   }
 }
 
-process.on('SIGINT', async () => {
-  console.log('Shutting down...');
-  await closeDatabase();
-  process.exit(0);
-});
+if (process.env.NODE_ENV !== 'test') {
+  process.on('SIGINT', async () => {
+    console.log('Shutting down...');
+    await closeDatabase();
+    process.exit(0);
+  });
 
-start();
+  start();
+}
 
-export default app;
+export { app, httpServer };
