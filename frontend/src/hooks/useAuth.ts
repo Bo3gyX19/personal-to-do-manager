@@ -6,28 +6,31 @@ export function useAuth() {
   const { user, token, loading, setUser, setToken, setLoading, logout } = useAuthStore();
 
   useEffect(() => {
-    if (token && !user) {
-      authAPI
-        .getMe()
-        .then((res) => {
+    const restoreSession = async () => {
+      if (token && !user) {
+        try {
+          const res = await authAPI.getMe();
           setUser(res.data.user);
-          setLoading(false);
-        })
-        .catch(() => {
+          setToken(res.data.token);
+        } catch (error) {
+          console.error('Session restore failed:', error);
           logout();
-          setLoading(false);
-        });
-    } else {
+        }
+      }
       setLoading(false);
-    }
-  }, [token, user, setUser, setLoading, logout]);
+    };
+
+    restoreSession();
+  }, [token, user, setUser, setToken, setLoading, logout]);
 
   const loginWithGoogle = () => {
-    window.location.href = '/auth/google';
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+    window.location.href = `${apiUrl}/auth/google`;
   };
 
   const loginWithGithub = () => {
-    window.location.href = '/auth/github';
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+    window.location.href = `${apiUrl}/auth/github`;
   };
 
   const handleLogout = async () => {

@@ -12,7 +12,8 @@ declare global {
 }
 
 export function authMiddleware(req: Request, res: Response, next: NextFunction) {
-  const token = req.headers.authorization?.replace('Bearer ', '') || req.session?.['passport']?.user?.id;
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.replace('Bearer ', '');
 
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized' });
@@ -23,7 +24,7 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
     req.userId = payload.userId;
     next();
   } catch (error) {
-    res.status(401).json({ error: 'Invalid token' });
+    return res.status(401).json({ error: 'Invalid token' });
   }
 }
 

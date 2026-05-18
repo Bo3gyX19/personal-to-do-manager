@@ -26,14 +26,14 @@ export function setupOAuth() {
             .first();
 
           if (!user) {
-            const result = await db<User>('users').insert({
+            const inserted = await db<User>('users').insert({
               provider: 'google',
               provider_user_id: profile.id,
               email,
               display_name: displayName,
               avatar_url: avatarUrl,
             });
-            user = result[0];
+            user = inserted[0];
           }
 
           done(null, user);
@@ -61,19 +61,19 @@ export function setupOAuth() {
           let user = await db<User>('users')
             .where({
               provider: 'github',
-              provider_user_id: profile.id,
+              provider_user_id: profile.id.toString(),
             })
             .first();
 
           if (!user) {
-            const result = await db<User>('users').insert({
+            const inserted = await db<User>('users').insert({
               provider: 'github',
               provider_user_id: profile.id.toString(),
               email,
               display_name: displayName,
               avatar_url: avatarUrl,
             });
-            user = result[0];
+            user = inserted[0];
           }
 
           done(null, user);

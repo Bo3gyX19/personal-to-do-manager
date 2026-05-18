@@ -22,11 +22,20 @@ router.get('/google', passport.authenticate('google', { scope: ['profile', 'emai
 
 router.get(
   '/google/callback',
-  passport.authenticate('google', { failureRedirect: '/' }),
+  passport.authenticate('google', { failureRedirect: '/login?error=google_auth_failed' }),
   (req: Request, res: Response) => {
-    const user = req.user as User;
-    const token = generateToken(user);
-    res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth-callback?token=${token}`);
+    try {
+      const user = req.user as User;
+      const token = generateToken(user);
+      const redirectUrl = new URL(
+        `/auth-callback?token=${encodeURIComponent(token)}`,
+        process.env.FRONTEND_URL || 'http://localhost:5173'
+      );
+      res.redirect(redirectUrl.toString());
+    } catch (error) {
+      console.error('Google callback error:', error);
+      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login?error=token_generation_failed`);
+    }
   }
 );
 
@@ -34,11 +43,20 @@ router.get('/github', passport.authenticate('github', { scope: ['user:email'] })
 
 router.get(
   '/github/callback',
-  passport.authenticate('github', { failureRedirect: '/' }),
+  passport.authenticate('github', { failureRedirect: '/login?error=github_auth_failed' }),
   (req: Request, res: Response) => {
-    const user = req.user as User;
-    const token = generateToken(user);
-    res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth-callback?token=${token}`);
+    try {
+      const user = req.user as User;
+      const token = generateToken(user);
+      const redirectUrl = new URL(
+        `/auth-callback?token=${encodeURIComponent(token)}`,
+        process.env.FRONTEND_URL || 'http://localhost:5173'
+      );
+      res.redirect(redirectUrl.toString());
+    } catch (error) {
+      console.error('GitHub callback error:', error);
+      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login?error=token_generation_failed`);
+    }
   }
 );
 
