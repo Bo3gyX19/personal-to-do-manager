@@ -6,6 +6,7 @@ import { handleNotifications } from './notifications';
 interface AuthenticatedWebSocket extends WebSocket {
   userId?: string;
   isAlive?: boolean;
+  readNotifications?: Set<string>;
 }
 
 export function setupWebSocket(wss: WebSocketServer) {
@@ -27,6 +28,8 @@ export function setupWebSocket(wss: WebSocketServer) {
     ws.userId = userId;
     ws.isAlive = true;
 
+    console.log(`WebSocket connected for user: ${userId}`);
+
     handleNotifications(ws, userId);
 
     ws.on('message', async (data) => {
@@ -34,16 +37,22 @@ export function setupWebSocket(wss: WebSocketServer) {
         const message = JSON.parse(data.toString());
 
         if (message.type === 'subscribe') {
+          const interval = parseInt(process.env.WS_NOTIFICATION_INTERVAL || '30000');
           ws.send(
             JSON.stringify({
               type: 'subscribed',
               data: {
-                interval: parseInt(process.env.WS_NOTIFICATION_INTERVAL || '30000'),
+                interval,
               },
             })
           );
+          console.log(`User ${userId} subscribed to notifications (interval: ${interval}ms)`);
         } else if (message.type === 'ack') {
-          // Handle ack for read notifications (stored state tracking)
+          const notificationId = message.data?.notification_id;
+          if (notificationId && ws.readNotifications) {
+            ws.readNotifications.add(notificationId);
+            console.log(`User ${userId} acknowledged notification: ${notificationId}`);
+          }
         }
       } catch (error) {
         console.error('WebSocket message error:', error);
@@ -55,7 +64,11 @@ export function setupWebSocket(wss: WebSocketServer) {
     });
 
     ws.on('close', () => {
-      console.log('WebSocket closed for user:', userId);
+      console.log(`WebSocket closed for user: ${userId}`);
+    });
+
+    ws.on('error', (error) => {
+      console.error(`WebSocket error for user ${userId}:`, error);
     });
   });
 

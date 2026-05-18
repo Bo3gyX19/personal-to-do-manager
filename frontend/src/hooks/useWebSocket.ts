@@ -1,13 +1,26 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useNotificationStore } from '../stores/notificationStore';
 
 export function useWebSocket() {
   const token = useAuthStore((state) => state.token);
-  const { addNotification, setWsConnected } = useNotificationStore();
+  const { addNotification, setWsConnected, removeNotification } = useNotificationStore();
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectDelayRef = useRef(1000);
+
+  const sendAck = useCallback((notificationId: string) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: 'ack',
+          data: {
+            notification_id: notificationId,
+          },
+        })
+      );
+    }
+  }, []);
 
   useEffect(() => {
     if (!token) return;
@@ -15,7 +28,7 @@ export function useWebSocket() {
     const connect = () => {
       try {
         const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-        const wsUrl = apiUrl.replace('http', 'ws') + `/ws?token=${token}`;
+        const wsUrl = apiUrl.replace('http', 'ws') + `/ws?token=${encodeURIComponent(token)}`;
 
         const ws = new WebSocket(wsUrl);
 
@@ -24,13 +37,15 @@ export function useWebSocket() {
           setWsConnected(true);
           reconnectDelayRef.current = 1000;
 
-          ws.send(JSON.stringify({
-            type: 'subscribe',
-            data: {
-              interval: 30000,
-              types: ['overdue', 'due_soon'],
-            },
-          }));
+          ws.send(
+            JSON.stringify({
+              type: 'subscribe',
+              data: {
+                interval: 30000,
+                types: ['overdue', 'due_soon'],
+              },
+            })
+          );
         };
 
         ws.onmessage = (event) => {
@@ -41,6 +56,8 @@ export function useWebSocket() {
               message.data.forEach((notification: any) => {
                 addNotification(notification);
               });
+            } else if (message.type === 'subscribed') {
+              console.log('Subscribed to notifications:', message.data);
             }
           } catch (error) {
             console.error('WebSocket message parse error:', error);
@@ -80,5 +97,5 @@ export function useWebSocket() {
     };
   }, [token, addNotification, setWsConnected]);
 
-  return { ws: wsRef.current };
+  return { ws: wsRef.current, sendAck };
 }
