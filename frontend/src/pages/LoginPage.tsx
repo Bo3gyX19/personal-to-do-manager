@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { Navigate, useSearchParams } from 'react-router-dom';
+import axios from 'axios';
 
 export function LoginPage() {
-  const { isAuthenticated, loading, loginWithGoogle, loginWithGithub } = useAuth();
+  const { isAuthenticated, loading, loginWithGoogle, loginWithGithub, login } = useAuth();
+  const [testLoading, setTestLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const error = searchParams.get('error');
 
@@ -12,6 +14,19 @@ export function LoginPage() {
       console.error('Login error:', error);
     }
   }, [error]);
+
+  const handleTestLogin = async () => {
+    setTestLoading(true);
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+      const res = await axios.post(`${apiUrl}/auth/test-login`);
+      login(res.data.user, res.data.token);
+    } catch (err) {
+      console.error('Test login failed:', err);
+    } finally {
+      setTestLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -41,13 +56,23 @@ export function LoginPage() {
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-sm text-red-700">
                 {error === 'google_auth_failed' && 'Google login failed. Please try again.'}
-                {error === 'github_auth_failed' && 'GitHub login failed. Please try again.'}
+                {error === 'github_auth_failed' && 'GitHub login not configured. Use Test Login instead or configure GitHub OAuth credentials in .env'}
                 {error === 'token_generation_failed' && 'Token generation failed. Please try again.'}
+                {error === 'no_token' && 'Authentication failed. No token received.'}
               </p>
             </div>
           )}
 
           <div className="space-y-4">
+            {process.env.NODE_ENV !== 'production' && (
+              <button
+                onClick={handleTestLogin}
+                disabled={testLoading}
+                className="w-full px-4 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 active:bg-green-800 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50"
+              >
+                {testLoading ? 'Logging in...' : '🧪 Test Login (Dev Mode)'}
+              </button>
+            )}
             <button
               onClick={loginWithGoogle}
               className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-white border-2 border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"

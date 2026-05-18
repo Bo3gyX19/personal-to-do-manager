@@ -21,12 +21,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: error.details[0].message });
     }
 
-    const [list] = await db<List>('lists').insert({
+    await db<List>('lists').insert({
       user_id: req.userId,
       name: value.name,
     });
 
-    res.status(201).json(list);
+    const lists = await db<List>('lists').where({ user_id: req.userId }).orderBy('created_at', 'desc').limit(1);
+    res.status(201).json(lists[0]);
   } catch (err) {
     console.error('Create list error:', err);
     res.status(500).json({ error: 'Failed to create list' });

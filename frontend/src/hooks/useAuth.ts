@@ -3,7 +3,7 @@ import { useAuthStore } from '../stores/authStore';
 import { authAPI } from '../utils/api';
 
 export function useAuth() {
-  const { user, token, loading, setUser, setToken, setLoading, logout } = useAuthStore();
+  const { user, token, loading, setUser, setToken, setLoading, logout: logoutStore } = useAuthStore();
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -14,14 +14,14 @@ export function useAuth() {
           setToken(res.data.token);
         } catch (error) {
           console.error('Session restore failed:', error);
-          logout();
+          logoutStore();
         }
       }
       setLoading(false);
     };
 
     restoreSession();
-  }, [token, user, setUser, setToken, setLoading, logout]);
+  }, [token, user, setUser, setToken, setLoading, logoutStore]);
 
   const loginWithGoogle = () => {
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -39,8 +39,13 @@ export function useAuth() {
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
-      logout();
+      logoutStore();
     }
+  };
+
+  const login = (newUser: any, newToken: string) => {
+    setUser(newUser);
+    setToken(newToken);
   };
 
   return {
@@ -51,6 +56,7 @@ export function useAuth() {
     loginWithGoogle,
     loginWithGithub,
     logout: handleLogout,
+    login,
     setToken,
   };
 }

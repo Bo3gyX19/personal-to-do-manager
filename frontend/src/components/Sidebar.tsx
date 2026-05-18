@@ -14,6 +14,9 @@ export default function Sidebar({ lists, selectedListId, onSelectList }: Sidebar
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newListName, setNewListName] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  const selectedList = lists.find(l => l.id === selectedListId);
 
   const createMutation = useMutation({
     mutationFn: (name: string) => listAPI.create(name),
@@ -21,6 +24,14 @@ export default function Sidebar({ lists, selectedListId, onSelectList }: Sidebar
       queryClient.invalidateQueries({ queryKey: ['lists'] });
       setNewListName('');
       setIsModalOpen(false);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => listAPI.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['lists'] });
+      setDeleteConfirm(null);
     },
   });
 
@@ -33,16 +44,27 @@ export default function Sidebar({ lists, selectedListId, onSelectList }: Sidebar
 
   return (
     <>
-      <aside className="w-64 bg-white border-r border-gray-200 p-4 overflow-y-auto flex flex-col">
+      <aside className="w-full bg-gray-50 p-4 overflow-y-auto flex flex-col">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-900">Projects</h2>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="p-1 hover:bg-gray-100 rounded text-gray-600 text-xl leading-none font-bold"
-            title="New project"
-          >
-            +
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="p-1 hover:bg-gray-100 rounded text-gray-600 text-xl leading-none font-bold"
+              title="New project"
+            >
+              +
+            </button>
+            {selectedListId && (
+              <button
+                onClick={() => setDeleteConfirm(selectedListId)}
+                className="p-1 hover:bg-red-50 rounded text-red-600 text-xl leading-none font-bold"
+                title="Delete project"
+              >
+                −
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="space-y-1 flex-1 overflow-y-auto">
@@ -85,6 +107,35 @@ export default function Sidebar({ lists, selectedListId, onSelectList }: Sidebar
           disabled={createMutation.isPending}
         />
       </Modal>
+
+      {deleteConfirm && selectedList && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Project?</h3>
+              <p className="text-gray-600 mb-2">
+                Are you sure you want to delete <span className="font-semibold text-gray-900">"{selectedList.name}"</span>?
+              </p>
+              <p className="text-gray-600 mb-6">All tasks in this project will be deleted. This action cannot be undone.</p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="flex-1 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => deleteMutation.mutate(deleteConfirm)}
+                  disabled={deleteMutation.isPending}
+                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:bg-gray-400"
+                >
+                  {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

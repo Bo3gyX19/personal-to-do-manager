@@ -4,7 +4,8 @@ import { authMiddleware } from '../auth/middleware';
 import { Task, List } from '../types';
 import Joi from 'joi';
 
-const router = Router({ mergeParams: true });
+const listRouter = Router({ mergeParams: true });
+const taskRouter = Router();
 
 const taskSchema = Joi.object({
   title: Joi.string().min(1).max(255).required(),
@@ -27,7 +28,7 @@ async function verifyListOwnership(listId: string, userId: string): Promise<List
   return db<List>('lists').where({ id: listId, user_id: userId }).first();
 }
 
-router.post('/:listId/tasks', authMiddleware, async (req: Request, res: Response) => {
+listRouter.post('/:listId/tasks', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { listId } = req.params;
     const { error, value } = taskSchema.validate(req.body);
@@ -40,19 +41,20 @@ router.post('/:listId/tasks', authMiddleware, async (req: Request, res: Response
       return res.status(403).json({ error: 'Forbidden' });
     }
 
-    const [task] = await db<Task>('tasks').insert({
+    await db<Task>('tasks').insert({
       list_id: listId,
       ...value,
     });
 
-    res.status(201).json(task);
+    const tasks = await db<Task>('tasks').where({ list_id: listId }).orderBy('created_at', 'desc').limit(1);
+    res.status(201).json(tasks[0]);
   } catch (err) {
     console.error('Create task error:', err);
     res.status(500).json({ error: 'Failed to create task' });
   }
 });
 
-router.get('/:listId/tasks', authMiddleware, async (req: Request, res: Response) => {
+listRouter.get('/:listId/tasks', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { listId } = req.params;
     const { status, priority, dueDateCategory, q } = req.query;
@@ -99,7 +101,7 @@ router.get('/:listId/tasks', authMiddleware, async (req: Request, res: Response)
   }
 });
 
-router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
+taskRouter.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { error, value } = taskSchema.validate(req.body, { stripUnknown: true });
@@ -121,7 +123,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
-router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
+taskRouter.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -138,4 +140,4 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
-export default router;
+export { listRouter as default, taskRouter };

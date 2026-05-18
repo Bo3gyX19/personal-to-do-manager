@@ -1,10 +1,22 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNotificationStore } from '../stores/notificationStore';
 import { useWebSocket } from '../hooks/useWebSocket';
 
 export function NotificationPanel() {
   const { notifications, removeNotification, wsConnected } = useNotificationStore();
   const { sendAck } = useWebSocket();
+
+  useEffect(() => {
+    if (notifications.length === 0) return;
+
+    const timers = notifications.map((notification) => {
+      return setTimeout(() => {
+        handleDismiss(notification.id);
+      }, 5000);
+    });
+
+    return () => timers.forEach(timer => clearTimeout(timer));
+  }, [notifications]);
 
   const handleDismiss = (notificationId: string) => {
     sendAck(notificationId);

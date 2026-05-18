@@ -91,4 +91,24 @@ router.post('/logout', (req: Request, res: Response) => {
   });
 });
 
+// Test authentication endpoint (development only)
+router.post('/test-login', async (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ error: 'Test login disabled in production' });
+  }
+
+  try {
+    const user = await db<User>('users').first();
+    if (!user) {
+      return res.status(404).json({ error: 'No test user found. Run migrations and seed data.' });
+    }
+
+    const token = generateToken(user);
+    res.json({ user, token });
+  } catch (error) {
+    console.error('Test login error:', error);
+    res.status(500).json({ error: 'Test login failed' });
+  }
+});
+
 export default router;

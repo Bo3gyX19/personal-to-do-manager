@@ -9,7 +9,7 @@ import { initDatabase, closeDatabase } from './db/connection';
 import { setupOAuth } from './auth/oauth';
 import authRoutes from './api/auth';
 import listRoutes from './api/lists';
-import taskRoutes from './api/tasks';
+import taskRoutes, { taskRouter } from './api/tasks';
 import { setupWebSocket } from './websocket/handler';
 
 const app = express();
@@ -42,6 +42,7 @@ setupOAuth();
 app.use('/auth', authRoutes);
 app.use('/api/lists', listRoutes);
 app.use('/api/lists', taskRoutes);
+app.use('/api/tasks', taskRouter);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });

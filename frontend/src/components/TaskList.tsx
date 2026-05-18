@@ -6,6 +6,7 @@ import Modal from './Modal';
 
 interface TaskListProps {
   listId: string;
+  listName?: string;
 }
 
 interface TaskFormState {
@@ -24,7 +25,7 @@ const initialFormState: TaskFormState = {
   priority: 'Medium',
 };
 
-export default function TaskList({ listId }: TaskListProps) {
+export default function TaskList({ listId, listName }: TaskListProps) {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({
     status: 'all',
@@ -90,7 +91,7 @@ export default function TaskList({ listId }: TaskListProps) {
       title: task.title,
       description: task.description || '',
       status: task.status,
-      due_date: task.due_date || '',
+      due_date: task.due_date ? task.due_date.split('T')[0] : '',
       priority: task.priority,
     });
     setIsModalOpen(true);
@@ -115,10 +116,10 @@ export default function TaskList({ listId }: TaskListProps) {
         <div className="p-6">
           <div className="mb-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900">Tasks</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Tasks {listName && `for ${listName}`}</h3>
               <button
                 onClick={handleOpenCreateModal}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                className="px-4 py-2 bg-blue-200 text-blue-700 rounded-lg hover:bg-blue-300 transition-colors font-medium"
               >
                 New Task
               </button>
@@ -197,46 +198,46 @@ export default function TaskList({ listId }: TaskListProps) {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 ml-4">
+                  <div className="flex items-center gap-4 ml-4">
                     <div className="flex gap-2">
                       <span
-                        className={`px-2 py-1 rounded text-xs font-medium ${
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                           task.status === 'Done'
-                            ? 'bg-green-100 text-green-800'
+                            ? 'bg-green-100 text-green-700'
                             : task.status === 'In Progress'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : 'bg-gray-100 text-gray-800'
+                              ? 'bg-yellow-100 text-yellow-700'
+                              : 'bg-gray-100 text-gray-700'
                         }`}
                       >
                         {task.status}
                       </span>
                       <span
-                        className={`px-2 py-1 rounded text-xs font-medium ${
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                           task.priority === 'High'
-                            ? 'bg-red-100 text-red-800'
+                            ? 'bg-red-100 text-red-700'
                             : task.priority === 'Medium'
-                              ? 'bg-orange-100 text-orange-800'
-                              : 'bg-blue-100 text-blue-800'
+                              ? 'bg-orange-100 text-orange-700'
+                              : 'bg-blue-100 text-blue-700'
                         }`}
                       >
                         {task.priority}
                       </span>
                     </div>
 
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex gap-2 pl-2 border-l border-gray-200">
                       <button
                         onClick={() => handleOpenEditModal(task)}
-                        className="p-1 text-blue-600 hover:bg-blue-50 rounded"
+                        className="px-3 py-1 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-sm transition-colors"
                         title="Edit"
                       >
-                        ✏️
+                        Edit
                       </button>
                       <button
                         onClick={() => setDeleteConfirm(task.id)}
-                        className="p-1 text-red-600 hover:bg-red-50 rounded"
+                        className="px-3 py-1 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-sm transition-colors"
                         title="Delete"
                       >
-                        🗑️
+                        Delete
                       </button>
                     </div>
                   </div>

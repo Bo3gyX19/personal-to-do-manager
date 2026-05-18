@@ -4,6 +4,14 @@ A full-stack multi-user task management application with OAuth-based SSO authent
 
 **Built with:** React + Vite (Frontend) | Express + Node.js (Backend) | PostgreSQL (Database) | WebSocket (Real-time)
 
+## 📸 Screenshots
+
+### Login Page
+![Login Page](screenshoots/01-login.png)
+
+### Dashboard
+![Dashboard](screenshoots/02-dashboard.png)
+
 ---
 
 ## 🚀 Quick Start

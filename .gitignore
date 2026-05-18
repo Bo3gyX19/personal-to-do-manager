@@ -15,3 +15,24 @@ build/
 .nuxt/
 out/
 .cache/
+
+# Generated TypeScript files
+*.d.ts
+*.d.ts.map
+
+# Lock files (optional - some projects track these)
+# package-lock.json
+# yarn.lock
+
+# IDE
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+Thumbs.db
+.idea/
+
+# Temporary
+tmp/
+temp/
